@@ -1,15 +1,15 @@
-"""Probe the exact configured model with a synthetic streamed chat prompt."""
-from backend.assistant import status
-from backend.chat import provider_stream
+"""Verify the configured model using the same synthetic stream as Settings."""
+import asyncio
 
-settings = status()
-if not settings["configured"]:
-    raise SystemExit("Configura MAIA_AI_PROVIDER, MAIA_AI_MODEL e le eventuali credenziali.")
-try:
-    messages = [{"role": "user", "content": "Rispondi in una parola: pronto."}]
-    text = "".join(delta.get("content") or "" for delta in provider_stream(messages, True))
-    if not text.strip():
-        raise ValueError
-except (OSError, ValueError, KeyError, TypeError):
-    raise SystemExit("Provider o modello indisponibile per lo streaming con strumenti.") from None
-print(f"Configurazione raggiungibile: {settings['provider']} / {settings['model']}")
+from backend.ai_provider import check
+
+
+def main():
+    result = asyncio.run(check())
+    if result['state'] not in ('available', 'local_model_available'):
+        raise SystemExit(result['message'])
+    print(f"{result['message']} {result['provider']} / {result['model']}")
+
+
+if __name__ == '__main__':
+    main()

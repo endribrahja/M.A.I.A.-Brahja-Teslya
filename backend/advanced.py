@@ -149,7 +149,14 @@ def install(app,database):
                 state=await asyncio.to_thread(snapshot)
                 if state is None:await ws.close(code=1008);return
                 if state!=old:await ws.send_json({'type':'update','version':state});old=state
-                await asyncio.sleep(3)
+                # Observe disconnects even when there are no new readings to send.
+                try:
+                    async with asyncio.timeout(3):
+                        while (await ws.receive())['type'] != 'websocket.disconnect':
+                            pass
+                    return
+                except TimeoutError:
+                    pass
         except (WebSocketDisconnect,RuntimeError):pass
     @app.get('/sw.js',include_in_schema=False)
     def sw():return FileResponse(ROOT/'frontend'/'sw.js',media_type='application/javascript',headers={'Cache-Control':'no-cache'})

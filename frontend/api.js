@@ -2,10 +2,11 @@
  * @param {string} path
  * @param {string} [method]
  * @param {unknown} [body]
+ * @param {AbortSignal} [signal]
  */
-export async function api(path, method = 'GET', body) {
+export async function api(path, method = 'GET', body, signal) {
   const response = await fetch('/api' + path, {
-    method,
+    method,signal,
     credentials: 'same-origin',
     headers: method === 'GET' ? undefined : {'Content-Type': 'application/json'},
     body: method === 'GET' ? undefined : JSON.stringify(body ?? {})

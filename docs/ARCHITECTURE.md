@@ -6,7 +6,8 @@ FastAPI distribuisce API, frontend e WebSocket dalla stessa origine. Il browser 
 - `backend/simulator.py` gestisce profili sintetici e validazione delle letture.
 - `backend/twin.py` collega le azioni alle letture cumulative.
 - `backend/advanced.py` aggrega le letture e stima consumi e costi. `backend/ml.py` applica Isolation Forest con divisione cronologica.
-- `backend/chat.py` gestisce persistenza, strumenti e streaming NDJSON.
+- `backend/chat.py` gestisce scoping delle conversazioni, limiti, orchestrazione e streaming NDJSON.
+- `backend/ai_provider.py` gestisce trasporto generativo asincrono e verifica del modello. `backend/ai_tools.py` definisce gli strumenti in sola lettura e convalida i parametri.
 - `backend/reports.py` compone report PDF per intervallo.
 - `frontend/studio.css` contiene i token 4.0. I componenti precedenti continuano a usare il CSS compatibile.
 

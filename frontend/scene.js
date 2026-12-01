@@ -199,14 +199,27 @@ export function houseScene(host, options = {}) {
     targets.push(floor);
     floors.set(id,{floor,group});
     if(color==='oak') {
-      const rows=Math.floor(d/.23);
-      const seams=new T.InstancedMesh(geometry,material(0xa88d67),rows);
-      const matrix=new T.Matrix4().makeScale(w*.99,.002,.009);
+      const rows=Math.ceil(d/.25), depth=d/rows, boards=[];
       for(let row=0;row<rows;row++){
-        matrix.setPosition(0,.081,-d/2+(row+1)*d/(rows+1));
-        seams.setMatrixAt(row,matrix);
+        const stagger=row%3*.45;
+        let edge=-w/2;
+        for(let next=edge+1.35-stagger;edge<w/2-.02;next+=1.35){
+          const end=Math.min(next,w/2);
+          boards.push([edge,end,row]);
+          edge=end;
+        }
       }
-      group.add(seams);
+      const planks=new T.InstancedMesh(geometry,material('oak'),boards.length);
+      const matrix=new T.Matrix4(), tint=new T.Color();
+      boards.forEach(([start,end,row],index)=>{
+        matrix.makeScale(end-start-.016,.008,depth-.012);
+        matrix.setPosition((start+end)/2,.081,-d/2+(row+.5)*depth);
+        planks.setMatrixAt(index,matrix);
+        const variation=.84+((row*17+index*7)%13)/65;
+        planks.setColorAt(index,tint.setRGB(variation,variation*0.99,variation*0.97));
+      });
+      planks.receiveShadow=true;
+      group.add(planks);
     }
 
     const pieces=furniture[id==='primary'?'bedroom':id] ?? [];

@@ -40,3 +40,17 @@ Il primo confronto a 1440 e 390 px ha confermato che il carbone isola il basamen
 - Playwright superato su 10 aree. Panoramica verificata a 390 × 844, 768 × 1024, 1024 × 768, 1366 × 768, 1440 × 900, 1920 × 1080 e 2560 × 1440. Entrambi gli hotspot dei contatori sono visibili a 390 px. Verificati zoom da tastiera, scene dei contatori, WebGL e fallback, impianti, telemetria, grafici, CSV, conversazione locale e catalogo.
 - Python, 17 test passati con un avviso di deprecazione Starlette/AnyIO. Build, verifica sintattica, lint, typecheck e diff check superati.
 - [Catture della baseline](docs/screenshots/architectural/prima/) e [catture del redesign](docs/screenshots/architectural/dopo/).
+
+## Extraordinary Edition
+
+Software per la lettura dei consumi di casa, con casistica demo. La composizione si basa sul prodotto in uso. Il modello 3D occupa l’area centrale della panoramica. La chat ha una colonna di lettura continua, con cronologia sopra la trascrizione e composer allineato al suo margine inferiore.
+
+Palette di supporto. Carta `#f7f6f2`, inchiostro `#202421`, superficie architettonica `#303733`, acqua `#2986b8`, gas `#c99b48`, riflesso del simbolo `#a5d8da`. La tipografia di sistema mantiene carico e misure stabili. Il titolo della chat usa un corpo fluido e le misure nei grafici usano cifre tabulari.
+
+L’elemento distintivo della chat è una piccola forma ispirata a una goccia, renderizzata in CSS. In panoramica la casa resta il punto d’ingresso visivo. Le fughe e le variazioni di tono del rovere sono realizzate con istanze, una chiamata di disegno per ambiente. I grafici settimanali adottano due scale separate e nominate, con data e valore consultabili da tastiera.
+
+Il controllo visivo usa le catture del browser dell’app autenticata su desktop e mobile. La guida di Design Taste è applicata alle proporzioni, alle superfici e alla gerarchia del lavoro effettivo. La calibrazione UI/UX Pro Max ha guidato i target di 44 px e la lettura dei valori. Frontend Design ha guidato la composizione e il simbolo. Web Design Guidelines ha guidato etichette, stato della connessione e link di navigazione. High-End Visual Design, Polish ed Emil Design Engineering non sono state trovate nei percorsi installati.
+
+Il checker Design Taste ha aperto la schermata di accesso con un profilo senza sessione. Primo giro: `GATE: FAIL 19`. I rilievi includevano il titolo di accesso, la gerarchia dei titoli e la scena di riserva, corretti in seguito. Le altre segnalazioni coprono la struttura da landing page a viewport intere, i contenitori del kit e due identificatori shader nel bundle Three.js. Le superfici private sono state controllate nel browser effettuando l’accesso demo. Non sono state introdotte deroghe nel checker.
+
+Catture di riferimento in [Prima](docs/screenshots/extraordinary/prima/) e [Dopo](docs/screenshots/extraordinary/dopo/). Le catture usano account demo separati. Le letture possono variare tra le due sessioni.

@@ -42,7 +42,7 @@ def test_conversation_tools_stream_crud_and_report(monkeypatch):
     monkeypatch.setenv('MAIA_AI_MODEL','integration-fixture')
     monkeypatch.setenv('MAIA_AI_API_KEY','fixture-only')
     rounds=[]
-    def fake_provider(messages, allow_tools):
+    async def fake_provider(messages, allow_tools, deadline):
         rounds.append(messages.copy())
         if len(rounds)==1:
             yield {'tool_calls':[{'index':0,'id':'call_1','function':{'name':'focus_home_view','arguments':'{"target":'}}]}
@@ -110,3 +110,138 @@ def test_rolling_meter_window_keeps_ownership_and_bounds():
         assert data['days'][-1]['date'] == date_label
         assert guest.get(path, params=params).status_code == 404
         assert owner.get(path, params={**params, 'rolling_end': end + 301}).status_code == 422
+
+
+def test_provider_truncation_keeps_question_and_regeneration_saves_artifacts(monkeypatch):
+    from backend.ai_provider import ProviderError
+
+    monkeypatch.setenv('MAIA_AI_PROVIDER', 'openai')
+    monkeypatch.setenv('MAIA_AI_MODEL', 'integration-fixture')
+    monkeypatch.setenv('MAIA_AI_API_KEY', 'fixture-only')
+    question = 'Mostra il bagno. ' + 'x' * 1700
+
+    async def broken(messages, allow_tools, deadline):
+        assert messages[-1]['content'] == question
+        yield {'content': 'Risposta parziale'}
+        raise ProviderError('invalid_response')
+
+    monkeypatch.setattr(chat, 'provider_stream', broken)
+    with TestClient(app) as client:
+        signup(client)
+        collection = home_path(client) + '/conversations'
+        conversation = client.post(collection, json={}).json()
+        item = collection + '/' + str(conversation['id'])
+        response = client.post(item+'/generate', json={'question': question})
+        events = [json.loads(line) for line in response.text.splitlines()]
+        assert response.headers['x-request-id']
+        assert [event['type'] for event in events] == ['mode', 'text', 'error']
+        assert client.get(item).json()['messages'] == [{'role': 'user', 'content': question, 'artifacts': []}]
+
+        async def recovery(messages, allow_tools, deadline):
+            if messages[-1]['role'] == 'tool':
+                yield {'content': 'Apri la vista del bagno.'}
+            else:
+                yield {'tool_calls': [{'index': 0, 'id': 'view1', 'function': {
+                    'name': 'focus_home_view', 'arguments': '{"target":"bathroom"}'}}]}
+
+        monkeypatch.setattr(chat, 'provider_stream', recovery)
+        retry = client.post(item+'/generate', json={'regenerate': True})
+        assert retry.headers['x-request-id'] != response.headers['x-request-id']
+        assert json.loads(retry.text.splitlines()[-1])['type'] == 'done'
+        messages = client.get(item).json()['messages']
+        assert len(messages) == 2 and messages[-1]['artifacts'] == [{'type': 'view', 'value': 'bathroom'}]
+        assert client.delete(item).json()['ok']
+
+
+def test_ai_health_requires_session_and_verifies_actual_stream(monkeypatch):
+    import httpx
+    from backend import ai_provider
+
+    monkeypatch.setenv('MAIA_AI_PROVIDER', 'ollama')
+    monkeypatch.setenv('MAIA_AI_MODEL', 'fixture-model')
+    monkeypatch.setattr(ai_provider, '_last_check', None)
+    status = 200
+    output = 'data: {"choices":[{"delta":{"content":"OK"},"finish_reason":null}]}\n\n'
+    end = 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+
+    def provider(request):
+        assert request.url.path == '/v1/chat/completions'
+        payload = json.loads(request.content)
+        assert payload['messages'] == [{'role': 'user', 'content': 'Reply with OK.'}]
+        return httpx.Response(status, content=output+end)
+
+    original = httpx.AsyncClient
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: original(
+        transport=httpx.MockTransport(provider), **kwargs))
+    with TestClient(app) as client:
+        assert client.post('/api/ai/check', json={}).status_code == 401
+        signup(client)
+        assert client.get('/api/ai/status').json()['state'] == 'unchecked'
+        assert client.post('/api/ai/check', json={}).json()['state'] == 'local_model_available'
+        assert client.get('/api/ai/status').json()['state'] == 'local_model_available'
+        end = ''
+        assert client.post('/api/ai/check', json={}).json()['state'] == 'invalid_response'
+        status = 401
+        assert client.post('/api/ai/check', json={}).json()['state'] == 'authentication_error'
+        status = 429
+        assert client.post('/api/ai/check', json={}).json()['state'] == 'rate_limited'
+        monkeypatch.delenv('MAIA_AI_MODEL')
+        assert client.get('/api/ai/status').json()['state'] == 'missing_configuration'
+
+
+def test_ai_comparison_includes_previous_year():
+    from datetime import datetime
+    from backend.advanced import TZ
+
+    now = datetime.now(TZ).date()
+    recent = now - timedelta(days=5)
+    past = now - timedelta(days=370)
+    payload = {'water': {'days': [{'date': str(recent), 'value': 2}, {'date': str(past), 'value': 1}]}}
+    result = chat.run_tool('compare_periods', {
+        'utility': 'water', 'start': recent, 'end': recent,
+        'other_start': past, 'other_end': past,
+    }, None, None, payload)
+    assert result['other']['total'] == 1
+    assert result['mean_change_percent'] == 100
+
+
+def test_provider_socket_closes_when_generation_is_cancelled(monkeypatch):
+    import asyncio
+    import httpx
+    from backend import ai_provider
+
+    monkeypatch.setenv('MAIA_AI_PROVIDER', 'ollama')
+    monkeypatch.setenv('MAIA_AI_MODEL', 'cancellation-test')
+
+    async def verify():
+        reading = asyncio.Event()
+        closed = asyncio.Event()
+
+        class SlowStream(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield b'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n'
+                reading.set()
+                await asyncio.Future()
+
+            async def aclose(self):
+                await asyncio.sleep(0)
+                closed.set()
+
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=SlowStream()))
+        client = httpx.AsyncClient
+        monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: client(transport=transport, **kwargs))
+
+        async def consume():
+            async for _ in ai_provider.stream([{'role': 'user', 'content': 'Fixture'}]):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(reading.wait(), timeout=2)
+        task.cancel()
+        try:
+            await asyncio.wait_for(task, timeout=2)
+        except asyncio.CancelledError:
+            pass
+        assert closed.is_set()
+
+    asyncio.run(verify())

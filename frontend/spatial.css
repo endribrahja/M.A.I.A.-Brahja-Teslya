@@ -111,11 +111,7 @@ body {font-family:Inter,Geist,ui-sans-serif,system-ui,sans-serif;background:var(
 .sp-trend polygon {fill:var(--plot);opacity:.115}
 .sp-trend circle {fill:var(--plot);stroke:var(--surface);stroke-width:1.3}
 .sp-trend circle:hover,.sp-trend circle:focus {stroke:var(--ink)}
-.sp-chart-range,.sp-legend {display:flex;justify-content:space-between;gap:6px;color:var(--muted);font-size:.75rem}
-.sp-legend {justify-content:flex-start;margin-top:5px}
-.sp-legend span::before {content:'';display:inline-block;background:transparent;width:6px;height:6px;margin-right:4px;border-radius:50%}
-.sp-legend .water::before {background:var(--water)}
-.sp-legend .gas::before {background:var(--gas)}
+.sp-chart-range {display:flex;justify-content:space-between;gap:6px;color:var(--muted);font-size:.75rem}
 .sp-ai header {display:flex;align-items:center;gap:8px}
 .sp-mode {display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.76rem;margin:8px 0}
 .sp-mode::before {content:'';width:6px;height:6px;border-radius:50%;background:#b98527}
@@ -280,11 +276,14 @@ body {font-family:Inter,Geist,ui-sans-serif,system-ui,sans-serif;background:var(
 .auth-brand {min-width:0}
 .auth-brand::after {content:none}
 .auth-brand .auth-note {color:#46564b}
-.auth-copy h2,.auth-form h1 {font-weight:530;letter-spacing:-.045em;line-height:1.06;text-wrap:balance}
-.auth-copy h2 {font-size:clamp(2rem,4vw,4.2rem);margin:0;color:inherit}
+.auth-copy .auth-title,.auth-form h1 {font-weight:530;letter-spacing:-.045em;line-height:1.06;text-wrap:balance}
+.auth-copy .auth-title {font-size:clamp(2rem,4vw,4.2rem);margin:0;color:inherit}
 .auth-form h1 {font-size:clamp(2rem,4vw,3.2rem);margin:0}
 .auth-model.scene-canvas {position:relative;height:clamp(190px,34vh,330px);min-height:0;background:none;border:0;pointer-events:none}
-.auth-model[hidden] {display:none}
+.auth-model .auth-plan {position:absolute;inset:10% 12%;width:auto;padding:0;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:1fr;transform:rotate(-8deg) skewY(4deg);opacity:.85}
+.auth-plan span {grid-row:var(--row);grid-column:var(--col)/span var(--span);background:#d2c7af;border:1px solid #827a65;border-radius:4px}
+.auth-plan span:nth-child(3n) {background:#afc0b9}
+.auth-model:has(canvas) .auth-plan {display:none}
 .auth-model canvas {width:100%;height:100%}
 .auth-copy,.auth-brand footer {position:relative;z-index:1}
 .chat-card .chat-form .composer-tools [type=submit] {width:var(--control);height:var(--control)}
@@ -404,4 +403,81 @@ body {font-family:Inter,Geist,ui-sans-serif,system-ui,sans-serif;background:var(
   }
   .sp-model.is-plan .floor-plan button {font-size:.72rem;overflow-wrap:normal;hyphens:auto}
   .sp-shell .chat-thread .chat-log {min-height:220px;max-height:42dvh}
+}
+
+/* MAIA AI uses one reading column. The history sits outside the transcript. */
+.sp-shell .chat-card {max-width:860px;padding:0}
+.chat-card .assistant-intro {padding:8px 0 14px;gap:12px}
+.chat-card .chat-workspace,
+.chat-card .chat-workspace:has(.chat-controls[open]) {grid-template-columns:minmax(0,1fr)}
+.chat-card .chat-workspace .chat-thread {grid-column:1}
+.chat-card .chat-controls {border:0;border-bottom:1px solid var(--line);margin:0;padding:0}
+.chat-card .chat-controls > summary {min-height:44px;align-content:center}
+.chat-card .chat-history {max-width:36rem;padding-bottom:14px}
+.sp-shell .chat-thread .chat-log {padding-inline:0;min-height:clamp(250px,39dvh,410px);max-height:58dvh}
+.sp-shell .chat-thread .chat-bubble:not(.from-user) {width:100%;line-height:1.65}
+.chat-card .chat-bubble.from-user {white-space:pre-wrap}
+.chat-card .chat-thread .chat-welcome {max-width:100%;text-align:center;padding:24px 12px}
+.chat-card .chat-welcome p {font-size:1rem;text-wrap:pretty;margin-top:8px}
+.chat-card .chat-welcome .sp-ai-mark {
+  display:block;
+  width:74px;
+  height:70px;
+  margin:0 auto 24px;
+  border:0;
+  border-radius:58% 42% 60% 40% / 65% 47% 53% 35%;
+  background:radial-gradient(ellipse at 29% 24%,#f2ffff 0%,transparent 34%),
+    radial-gradient(ellipse at 78% 79%,#98e2d5 0%,transparent 42%),
+    linear-gradient(148deg,#a5d8da 15%,#4c888d 72%,#255358);
+  box-shadow:inset -5px -5px 15px #12363e55,0 13px 22px -12px #367f8490;
+  transform:rotate(-18deg);
+}
+.chat-card .chat-thread .suggestions {padding:0;gap:8px;justify-content:center}
+.chat-card .suggestions button {min-height:44px;text-align:left;background:transparent}
+.chat-card .chat-thread .chat-form {margin:14px 0 0;padding:10px 12px;box-shadow:none}
+.chat-card .chat-thread .chat-form textarea {line-height:1.5;font-size:1rem}
+.chat-card .chat-thread .composer-tools button,.catalog-question {min-height:44px}
+.chat-card .chat-thread .composer-tools [type=submit] {width:44px;height:44px}
+.chat-card .chat-footer {text-wrap:pretty}
+.chat-card [hidden] {display:none!important}
+.catalog-question {display:block}
+.catalog-question mark {border-radius:3px;padding-inline:1px;background:#d8eee8;color:#194441}
+@media (max-width:480px) {
+  .chat-card .assistant-intro .secondary {max-width:12rem;text-wrap:balance;min-height:44px}
+  .sp-shell .chat-thread .chat-log {min-height:235px;max-height:50dvh}
+}
+
+.sp-mini-series {margin-top:12px}
+.sp-mini-series.water {color:var(--water)}
+.sp-mini-series.gas {color:var(--gas)}
+.sp-mini-label {display:flex;justify-content:space-between;gap:8px;color:var(--ink);font-size:.77rem}
+.sp-mini-label span:last-child {color:var(--muted);font-variant-numeric:tabular-nums}
+.sp-mini-series .sp-trend circle {fill:currentColor;stroke:var(--canvas);stroke-width:1}
+.sp-mini-series .sp-chart-range {color:var(--muted)}
+.sp-mini-series .sp-trend {max-height:62px;width:100%}
+.sp-model-caption .sp-link,.sp-ai .sp-link {display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.chat-artifacts {display:grid;justify-items:start;gap:8px;margin-block:12px}
+.chat-artifacts .chat-chart {width:100%}
+.sp-mini-series .sp-trend circle:is(:hover,:focus-visible) {stroke:var(--ink);stroke-width:2}
+
+#main .chat-card {overflow:visible}
+#main .chat-card .assistant-intro h1 {font-size:clamp(1.05rem,2vw,1.35rem);letter-spacing:-.02em}
+#main .chat-card .chat-welcome h2 {
+  font-size:clamp(1.7rem,4vw,2.85rem);
+  font-weight:580;
+  letter-spacing:-.045em;
+  line-height:1.12;
+  text-wrap:balance;
+}
+.chat-card .assistant-intro .secondary {min-height:44px}
+.chat-card .chat-thread .suggestions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:680px;margin-inline:auto}
+.chat-card .chat-thread .suggestions:empty {display:none}
+.chat-card .chat-thread .composer {z-index:2}
+.chat-card .chat-bubble :is(ul,ol) {padding-inline-start:1.25em;margin-block:.6em}
+.chat-card .chat-bubble pre {overflow:auto}
+.sp-model:not(.is-plan) {background:radial-gradient(ellipse at 42% 30%,#3e4a43,var(--stage) 78%)}
+@media (max-width:480px) {
+  .chat-card .chat-thread .suggestions {gap:6px}
+  .chat-card .chat-thread .suggestions button {font-size:.8rem;padding:8px;line-height:1.3}
+  .chat-card .chat-thread .chat-log {max-height:42dvh}
 }

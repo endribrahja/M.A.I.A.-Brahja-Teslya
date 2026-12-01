@@ -14,28 +14,31 @@ export function utilityInsights(analytics,kind,total){
       <article class="card"><h2>MAIA AI</h2><p>${kind==='water'?'Confronta giornate con abitudini simili per capire la variazione del consumo.':'Confronta periodi con condizioni stagionali simili per interpretare il consumo.'}</p>
       <button class="secondary" data-page="assistant">Chiedi a MAIA</button></article></div>`;
 }
-export function assistantPage(data){
-  const ai=data.assistant||{};
-  return `<section class="card chat-card" data-model-configured="${!!ai.configured}">
+export function assistantPage(ai){
+  const configured=!['local','missing_configuration'].includes(ai.state);
+  const external=configured&&ai.external;
+  const model=ai.model?' · '+esc(ai.model):'';
+  return `<section class="card chat-card" data-model-configured="${configured}" data-model-name="${esc(ai.model)}">
     <header class="assistant-intro"><div class="assistant-ident"><h1>Assistente dei consumi</h1>
-    <p class="muted" data-model-status>${ai.configured?'Modello configurato · '+esc(ai.model):'Analisi statistica locale · Modello generativo non configurato'}</p></div>
-    <button class="secondary small" type="button" data-chat-clear>Nuova chat</button></header>
-    ${ai.external?'<p class="chat-disclosure">Domande, cronologia e dati sintetici di consumo vengono inviati al provider configurato. Evita di inserire informazioni personali.</p>':''}
+    <p class="muted" data-model-status>${esc(ai.message)}${configured?model:''}</p></div>
+    <button class="secondary small" type="button" data-chat-clear>Nuova conversazione</button></header>
+    ${external?'<p class="chat-disclosure">Domande, cronologia e dati sintetici di consumo vengono inviati al provider configurato. Evita di inserire informazioni personali.</p>':''}
     <div class="chat-workspace"><div class="chat-thread">
-      <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
-      <template id="chat-welcome"><div class="chat-welcome"><span class="sp-ai-mark" aria-hidden="true">${icon('assistant')}</span><h2>Come posso aiutarti oggi?</h2><p>La tua casa, spiegata in modo intelligente.</p></div></template>
+      <div id="chat-log" class="chat-log" role="log" aria-label="Conversazione" aria-live="polite"></div>
+      <template id="chat-welcome"><div class="chat-welcome"><span class="sp-ai-mark" aria-hidden="true"></span><h2>Come posso aiutarti oggi?</h2><p>La tua casa. I tuoi consumi. Una nuova prospettiva.</p></div></template>
       <div class="suggestions" aria-label="Domande suggerite"></div>
       <div class="composer">
         <form id="assistant-form" class="chat-form">
           <label class="sr-only" for="question">Domanda</label>
-          <textarea id="question" name="question" rows="1" maxlength="2000" required placeholder="Scrivi la tua domanda…"></textarea>
+          <textarea id="question" name="question" rows="1" maxlength="2000" autocomplete="off" required placeholder="Scrivi la tua domanda…"></textarea>
           <div class="composer-tools">
-            <button type="button" class="secondary small" data-question-catalog aria-expanded="false">Esplora le domande</button>
+            <button type="button" class="secondary small" data-question-catalog aria-expanded="false" aria-haspopup="dialog">Esplora le domande</button>
             <button type="button" class="secondary small" data-chat="stop" hidden>Interrompi</button>
-            <button type="submit" class="primary small" aria-label="Invia messaggio">↑</button>
+            <button type="submit" class="primary small" aria-label="Invia messaggio" disabled>↑</button>
           </div>
         </form>
         <p class="chat-footer" data-chat-status role="status"></p>
+        <button type="button" class="secondary small" data-chat="retry" hidden>Rigenera la risposta</button>
       </div>
     </div></div></section>`;}
 

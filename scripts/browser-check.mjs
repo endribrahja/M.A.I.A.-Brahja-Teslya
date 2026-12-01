@@ -23,7 +23,11 @@ async function route(name,title){
   await page.getByRole('heading',{name:title,level:1,exact:true}).waitFor();
 }
 async function screenshot(filename){
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.evaluate(async ()=>{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await Promise.allSettled(document.getAnimations().filter(animation=>animation.effect.getTiming().iterations===1)
+      .map(animation=>animation.finished));
+  });
   await page.screenshot({path:join(shots,filename+'.png'),style:'*{animation:none!important;transition:none!important} #toast{visibility:hidden!important}'});
 }
 async function fit(label){
@@ -142,12 +146,20 @@ try{
   await page.locator('th[aria-sort=ascending]').waitFor();
   await route('bell','Notifiche');
   await route('settings','Impostazioni');
+  await page.getByText('Analisi statistica locale · Capacità limitate',{exact:true}).waitFor();
+  assert.ok(await page.getByRole('button',{name:'Verifica connessione'}).isDisabled());
   await screenshot('impostazioni-1440');
   await route('user','Il mio profilo');
   await route('analysis',home);
   assert.equal(await page.evaluate(()=>location.hash),'#home');
 
   await route('assistant','Assistente dei consumi');
+  await screenshot('maia-ai-vuoto-1440');
+  assert.ok(await page.getByRole('button',{name:'Invia messaggio'}).isDisabled());
+  await page.locator('#question').fill('Bozza da conservare');
+  await route('history','Storico letture');
+  await route('assistant','Assistente dei consumi');
+  assert.equal(await page.locator('#question').inputValue(),'Bozza da conservare');
   await page.getByRole('button',{name:'Esplora le domande'}).click();
   await screenshot('catalogo-1440');
   const search=page.getByRole('searchbox',{name:'Cerca nel catalogo'});
@@ -159,6 +171,7 @@ try{
   await page.locator('#question').press('Enter');
   await page.locator('.chat-bubble:not(.from-user)').filter({hasText:'Dati simulati'}).waitFor();
   await page.locator('[data-chat=stop]').waitFor({state:'hidden'});
+  assert.equal(await page.locator('#question').inputValue(),'');
   await page.route('**/conversations/*/generate',route=>route.fulfill({contentType:'application/x-ndjson',body:
     '{"type":"mode","value":"model"}\n{"type":"text","value":"Vista richiesta."}\n{"type":"view","value":"bathroom"}\n{"type":"done","value":true}\n'
   }),{times:1});
@@ -188,8 +201,18 @@ try{
   await page.locator('[data-preview-room=water]').click();
   await page.getByRole('heading',{name:'Contatore acqua',exact:true}).waitFor();
   await screenshot('fallback-390');
+  const fallbackPage=await browser.newPage({viewport:{width:1440,height:900}});
+  await fallbackPage.addInitScript(()=>{
+    const getContext=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:getContext.call(this,type,...args);
+    };
+  });
+  await fallbackPage.goto(base);
+  await fallbackPage.locator('.auth-plan').waitFor();
+  await fallbackPage.close();
   assert.deepEqual(failures,[]);
-  console.log('Architectural Intelligence: 10 aree, 7 viewport, WebGL e fallback, telemetria, chat locale, navigazione e catalogo verificati.');
+  console.log('Extraordinary Edition: 10 aree, 7 viewport, WebGL e fallback, telemetria, chat locale, navigazione e catalogo verificati.');
 }finally{
   await browser.close();
 }

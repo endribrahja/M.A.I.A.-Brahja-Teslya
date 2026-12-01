@@ -85,3 +85,18 @@
 - [x] Primo confronto a 1440 e 390 px. Rifinite le aree touch e la gestione delle sovrapposizioni tra hotspot dei contatori.
 - [x] Rifinitura. Composer mobile, zoom a pulsanti, distinta cromia degli strumenti e dettagli di fallback in flusso.
 - [x] Collaudo finale Chromium superato su 10 aree e 7 viewport, con entrambi gli hotspot dei contatori a 390 px. Galleria prima/dopo in docs/screenshots/architectural/. Python 17 test superati.
+
+## Extraordinary Edition
+
+- [x] Verificare checkout, documentazione e baseline Python, JavaScript e Chromium con database temporaneo.
+- [x] Separare il trasporto generativo asincrono dalla gestione delle conversazioni e aggiungere la verifica autenticata del modello.
+- [x] Gestire timeout, interruzione, terminazione del provider, errori comprensibili e riferimenti della richiesta.
+- [x] Salvare e ripristinare gli artefatti conversazionali con una migrazione additiva. Backup SQLite effettuato prima dell’introduzione dello schema.
+- [x] Rivedere chat, cronologia, composer e catalogo da 80 domande. Conservare le bozze per abitazione.
+- [x] Separare i grafici settimanali e aggiungere il pavimento a doghe sfalsate nel modello architettonico.
+- [ ] Collaudare con credenziali reali per gli endpoint OpenAI, Ollama e compatibili scelti per il deploy.
+- [ ] Misurare qualità prestazionale e WebGL su dispositivi fisici. Eseguire il collaudo operativo PostgreSQL, MQTT e Web Push nell’ambiente di deploy.
+- [x] Verificare la migrazione su copia del backup e l’eliminazione degli artefatti con la conversazione.
+- [x] Eseguire il collaudo funzionale Chromium su 10 aree e 7 viewport, inclusi bozza, catalogo, fallback 3D e console/rete. Salvare le catture prima e dopo.
+- [x] Registrare i 21 test Python superati e i rilievi del checker Design Taste. Consultare BUG_REPORT.md e DESIGN_DIRECTION.md.
+- [x] Riprodurre il blocco all’arresto con un WebSocket inattivo e verificare la chiusura di Uvicorn su FastAPI locale dopo la correzione.

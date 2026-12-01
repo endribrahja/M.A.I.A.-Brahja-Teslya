@@ -5,6 +5,7 @@ import {mountPreview, mountTwin, twinMarkup} from './twin-view.js';
 import {applyTheme, cycleTheme, openCommands, sparkline} from './experience.js';
 import {api,esc,num,dateTime,day,today,shift} from './api.js';
 import {icon} from './icons.js';
+import {roomLayout} from './house-layout.js';
 import {assistantPage,securityPanel,utilityInsights} from './advanced.js';
 let cleanupView, previewSession, pendingScene, focusRoute=false, rollingEnd=null, historyAscending=false;
 let homes=[],homeId=null,liveSocket=null,liveRetry=null,installPrompt=null;
@@ -36,16 +37,23 @@ const toast=(s,error=false)=>{const t=document.querySelector('#toast');t.textCon
 const field=(label,name,type='text',value='',extra='')=>`<label class="field">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra} required></label>`;
 function auth(message=''){
   cleanupView?.();cleanupView=null;
+  if(user) for(const {id} of homes) window.sessionStorage.removeItem('maia-draft-'+id);
   closeLive();user=null;meters=[];notices=[];homes=[];homeId=null;renderId++;const reg=authMode==='register';
-  root.innerHTML=`<div class="auth-layout"><section class="auth-brand">${brand()}<div class="auth-copy"><h2>Conosci i consumi<br>di casa tua.</h2><p>Segui acqua e gas, consulta le letture e riconosci le variazioni di consumo.</p><div class="auth-note">${icon('check')} Dati interamente simulati, nessun contatore reale.</div></div><div class="auth-model scene-canvas" aria-hidden="true"></div><footer>ITT «G. Marconi» Rovereto · 5CI</footer></section><main id="main" class="auth-main" tabindex="-1"><div class="auth-form"><h1>${reg?'Crea il tuo account':'Bentornato.'}</h1><p>${reg?'Usa esclusivamente dati fittizi per questa dimostrazione.':'Accedi per consultare le utenze della tua abitazione demo.'}</p><form id="auth-form">${reg?`<div class="two">${field('Nome','first','text','','maxlength="80" autocomplete="given-name"')}${field('Cognome','last','text','','maxlength="80" autocomplete="family-name"')}</div>`:''}${field('Indirizzo e-mail','email','email','','autocomplete="email" spellcheck="false" maxlength="254" placeholder="utente@example.test"')}${field('Password','password','password','',`autocomplete="${reg?'new-password':'current-password'}" maxlength="128" ${reg?'minlength="10"':''}`)}${reg?`${field('Conferma password','confirm','password','','autocomplete="new-password" minlength="10" maxlength="128"')}<small>Minimo 10 caratteri.</small>`:''}${reg?'':'<label class="field">Codice 2FA (se attivato)<input name="otp" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="6"></label>'}<button type="button" class="link" data-action="password" aria-pressed="false">Mostra password</button><p id="form-error" role="alert" class="${message?'success':'error-text'}">${esc(message)}</p><button class="primary wide" type="submit">${reg?'Crea account':'Accedi'} ${icon('arrow')}</button></form><p class="switch">${reg?'Hai già un account?':'Non hai ancora un account?'} <button class="link" data-action="switch-auth">${reg?'Accedi':'Registrati'}</button></p>${reg?'':`<div class="demo-login"><b>Vuoi esplorare il prototipo?</b><p>Crea automaticamente un account dimostrativo privato con circa due anni di letture.</p><button class="secondary wide" data-action="demo-login">Esplora la demo ${icon('arrow')}</button></div>`}<small class="muted">Progetto didattico M.A.I.A.</small></div></main></div>`;
+  root.innerHTML=`<div class="auth-layout"><section class="auth-brand">${brand()}<div class="auth-copy"><p class="auth-title">Conosci i consumi<br>di casa tua.</p><p>Segui acqua e gas, consulta le letture e riconosci le variazioni di consumo.</p><div class="auth-note">${icon('check')} Dati interamente simulati, nessun contatore reale.</div></div><div class="auth-model scene-canvas" aria-hidden="true"><div class="floor-plan auth-plan">${roomLayout.map(({plan:[row,col,span]})=>`<span style="--row:${row};--col:${col};--span:${span}"></span>`).join('')}</div></div><footer>ITT «G. Marconi» Rovereto · 5CI</footer></section><main id="main" class="auth-main" tabindex="-1"><div class="auth-form"><h1>${reg?'Crea il tuo account':'Accedi ai consumi di casa'}</h1><p>${reg?'Usa esclusivamente dati fittizi per questa dimostrazione.':'Accedi per consultare le utenze della tua abitazione demo.'}</p><form id="auth-form">${reg?`<div class="two">${field('Nome','first','text','','maxlength="80" autocomplete="given-name"')}${field('Cognome','last','text','','maxlength="80" autocomplete="family-name"')}</div>`:''}${field('Indirizzo e-mail','email','email','','autocomplete="email" spellcheck="false" maxlength="254" placeholder="utente@example.test"')}${field('Password','password','password','',`autocomplete="${reg?'new-password':'current-password'}" maxlength="128" ${reg?'minlength="10"':''}`)}${reg?`${field('Conferma password','confirm','password','','autocomplete="new-password" minlength="10" maxlength="128"')}<small>Minimo 10 caratteri.</small>`:''}${reg?'':'<label class="field">Codice 2FA (se attivato)<input name="otp" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="6"></label>'}<button type="button" class="link" data-action="password" aria-pressed="false">Mostra password</button><p id="form-error" role="alert" class="${message?'success':'error-text'}">${esc(message)}</p><button class="primary wide" type="submit">${reg?'Crea account':'Accedi'} ${icon('arrow')}</button></form><p class="switch">${reg?'Hai già un account?':'Non hai ancora un account?'} <button class="link" data-action="switch-auth">${reg?'Accedi':'Registrati'}</button></p>${reg?'':`<div class="demo-login"><b>Vuoi esplorare il prototipo?</b><p>Crea automaticamente un account dimostrativo privato con circa due anni di letture.</p><button class="secondary wide" data-action="demo-login">Esplora la demo ${icon('arrow')}</button></div>`}<small class="muted">Progetto didattico M.A.I.A.</small></div></main></div>`;
   const host=root.querySelector('.auth-model');
   let model;
   const observer=new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting) return;
     observer.disconnect();
     import('./scene.js').then(({houseScene})=>{
-      if(host.isConnected) model=houseScene(host,{preview:true,quality:'low',decorative:true});
-    }).catch(()=>{host.hidden=true;});
+      if(!host.isConnected) return;
+      model=houseScene(host,{preview:true,quality:'low',decorative:true});
+      const canvas=host.querySelector('canvas');
+      canvas.addEventListener('webglcontextlost',()=>{
+        model?.dispose();
+        model=null;
+      },{once:true});
+    }).catch(()=>{});
   });
   observer.observe(host);
   cleanupView=()=>{observer.disconnect();model?.dispose();};
@@ -107,10 +115,45 @@ function settingsMarkup(){
     <button class="secondary" data-action="theme">Cambia tema</button></section>
     <section class="card"><h2>Abitazioni</h2><form id="new-home-form" class="advanced-form">${field('Nome','name','text','','maxlength="80"')}
     <button class="primary" type="submit" ${homes.length>=5?'disabled':''}>Aggiungi abitazione</button></form></section></div>`+
+    `<section class="card spaced" aria-labelledby="ai-settings-title">
+      <h2 id="ai-settings-title">MAIA AI</h2>
+      <p data-ai-configuration class="muted">Lettura della configurazione…</p>
+      <p data-ai-health role="status"></p>
+      <button type="button" class="secondary" data-ai-check disabled>Verifica connessione</button>
+      <details class="spaced"><summary>Configura il modello</summary>
+        <p>Imposta MAIA_AI_PROVIDER e MAIA_AI_MODEL sul server. Per OpenAI usa OPENAI_API_KEY. Per un provider compatibile imposta anche MAIA_AI_BASE_URL e MAIA_AI_API_KEY. Per Ollama indica un modello installato con supporto agli strumenti. Riavvia M.A.I.A. e verifica la connessione.</p>
+        <p>La verifica invia una breve domanda di prova e può consumare quota.</p>
+      </details>
+    </section>`+
     (selected?`<section class="card spaced"><h2>Tariffe indicative</h2><form id="tariff-form" class="advanced-form"><div class="two">
       ${field('Acqua (€/m³)','water_rate','number',selected.water_rate,'min="0" max="100" step=".01"')}
       ${field('Gas (€/m³)','gas_rate','number',selected.gas_rate,'min="0" max="100" step=".01"')}</div>
       <button type="submit" class="primary">Salva tariffe</button></form></section>`:'');
+}
+
+function mountAISettings(root){
+  const button=root.querySelector('[data-ai-check]');
+  const fields=root.querySelector('[data-ai-configuration]');
+  const status=root.querySelector('[data-ai-health]');
+  const providers={local:'Analisi statistica',openai:'OpenAI',ollama:'Ollama',compatible:'Compatibile OpenAI'};
+  async function check(verify=false){
+    button.disabled=true;
+    status.textContent=verify?'Verifica della connessione…':'';
+    try {
+      const result=await api(verify?'/ai/check':'/ai/status',verify?'POST':'GET');
+      fields.textContent=providers[result.provider]+(result.model?' · '+result.model:'');
+      status.textContent=result.message;
+      if(['available','local_model_available'].includes(result.state)) {
+        status.textContent+=' Flusso di testo verificato. Il supporto agli strumenti dipende dal modello.';
+      }
+      button.disabled=['local','missing_configuration'].includes(result.state);
+    } catch(error) {
+      status.textContent=error.message;
+      button.disabled=false;
+    }
+  }
+  button.addEventListener('click',()=>check(true));
+  check();
 }
 
 function meterCard(item){
@@ -138,9 +181,11 @@ async function render(animate=true){
       advanced=analysis;
       twinState=twin;
       html=spatialDashboard({data,analytics:analysis,twin,config,connected:liveSocket?.readyState===WebSocket.OPEN,homePicker:homePicker()});
-    }else if(page==='house'||page==='assistant'){
-      [advanced,twinState]=await Promise.all([api(apiHome+'/analysis'),page==='house'?api(apiHome+'/twin'):null]);
-      html=page==='house'?heading('','Abitazione virtuale','Esplora gli ambienti e i dispositivi della casa dimostrativa.')+twinMarkup():assistantPage(advanced);
+    }else if(page==='assistant'){
+      html=assistantPage(await api('/ai/status'));
+    }else if(page==='house'){
+      [advanced,twinState]=await Promise.all([api(apiHome+'/analysis'),api(apiHome+'/twin')]);
+      html=heading('','Abitazione virtuale','Esplora gli ambienti e i dispositivi della casa dimostrativa.')+twinMarkup();
     }else if(page==='water'||page==='gas'){
       const meter=meters.find(item=>item.kind===page);
       const [data,analytics]=await Promise.all([meter?getComparedData(meter):null,api(apiHome+'/analysis')]);
@@ -204,9 +249,10 @@ async function render(animate=true){
         disposers.clear();
       };
     }
+    if(page==='settings') mountAISettings(root);
     if(page==='assistant'){
       cleanupView=mountConversation(homeId,target=>{pendingScene=target;setPage('house');},{
-        hasAnomaly:notices.some(notice=>!notice.seen),multipleHomes:homes.length>1
+        hasAnomaly:notices.some(notice=>!notice.seen)
       });
     }
     if(page==='home'){

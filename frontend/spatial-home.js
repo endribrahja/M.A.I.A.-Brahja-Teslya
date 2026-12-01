@@ -6,30 +6,30 @@ const euros=value=>value==null?'—':currency.format(value);
 const volume=value=>value==null?'—':num(value)+' m³';
 const names={water:'Acqua',gas:'Gas'};
 const badge=(kind)=>`<span class="sp-badge ${kind}">${icon(kind)}</span>`;
-const link=(page,label)=>`<button class="sp-link" data-page="${page}">${label}</button>`;
+const link=(page,label)=>`<a class="sp-link" href="#${page}">${label}</a>`;
 
 function trend(series) {
-  const last=series[0]?.days.slice(-7)??[];
-  if(!last.length) return '<p class="muted">Storico non disponibile.</p>';
-  const w=250,h=80, x=index=>last.length===1?w/2:4+index*(w-8)/(last.length-1);
-  const plots=series.map(item=>{
-    const rows=item.days.slice(-7), max=Math.max(.001,...rows.map(row=>row.value??0));
-    const y=value=>h-5-value/max*(h-12);
-    const segments=[];
-    let active=[];
-    rows.forEach((row,i)=>{
-      if(row.value==null) {if(active.length) segments.push(active);active=[];}
-      else active.push([x(i),y(row.value)]);
-    });
-    if(active.length) segments.push(active);
-    return `<g class="${item.meter.kind}">${segments.map(points=>points.length>1
-      ?`<polygon points="${points[0][0]},${h} ${points.join(' ')} ${points.at(-1)[0]},${h}"/><polyline points="${points.join(' ')}"/>`:'').join('')}
-      ${rows.map((row,i)=>row.value==null?'':`<circle cx="${x(i)}" cy="${y(row.value)}" r="3" tabindex="0" aria-label="${names[item.meter.kind]} · ${day(row.date)} · ${volume(row.value)}" data-sp-trend-point/>`).join('')}</g>`;
-  });
-  return `<div class="sp-trend-wrap"><output class="sp-trend-tooltip" hidden></output><svg class="sp-trend" viewBox="0 0 ${w} ${h}" aria-label="Andamento giornaliero per utenza, scale relative separate">
-    ${[18,39,60,79].map(y=>`<line x1="0" x2="${w}" y1="${y}" y2="${y}"/>`).join('')}${plots.join('')}</svg></div>
-    <div class="sp-chart-range"><span>${day(last[0].date)}</span><span>${day(last.at(-1).date)}</span></div>
-    <div class="sp-legend"><span class="water">Acqua</span><span class="gas">Gas</span><span>Scale separate</span></div>`;
+  const w=250,h=54;
+  return series.map(({days,meter})=>{
+    const rows=days.slice(-7), kind=meter.kind;
+    if(!rows.some(row=>row.value!=null)) return `<p class="muted">${names[kind]} · Letture non disponibili</p>`;
+    const peak=Math.max(0,...rows.map(row=>row.value??0));
+    const max=Math.max(.001,peak);
+    const x=index=>rows.length===1?w/2:5+index*(w-10)/(rows.length-1);
+    const y=value=>h-5-value/max*(h-11);
+    const points=rows.map((row,i)=>row.value==null?null:[x(i),y(row.value)]);
+    const paths=points.map((point,i)=>point?(points[i-1]?'L':'M')+point.join(' '):'').join(' ');
+    return `<div class="sp-mini-series ${kind}">
+      <div class="sp-mini-label"><span>${names[kind]}</span><span>${volume(peak)} max</span></div>
+      <div class="sp-trend-wrap"><output class="sp-trend-tooltip" hidden></output>
+        <svg class="sp-trend" viewBox="0 0 ${w} ${h}" aria-label="Andamento giornaliero: ${names[kind]}">
+          <line x1="0" x2="${w}" y1="${h-4}" y2="${h-4}"/>
+          <path d="${paths}" fill="none" stroke="currentColor" stroke-width="2"/>
+          ${rows.map((row,i)=>row.value==null?'':`<circle cx="${x(i)}" cy="${y(row.value)}" r="3" tabindex="0" aria-label="${names[kind]} · ${day(row.date)} · ${volume(row.value)}" data-sp-trend-point/>`).join('')}
+        </svg>
+      </div>
+      <div class="sp-chart-range"><span>${day(rows[0].date)}</span><span>${day(rows.at(-1).date)}</span></div></div>`;
+  }).join('') || '<p class="muted">Storico non disponibile.</p>';
 }
 
 function roomBars(twin,kind) {

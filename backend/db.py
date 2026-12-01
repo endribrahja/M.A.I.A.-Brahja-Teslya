@@ -1,5 +1,5 @@
 from pathlib import Path
-from sqlalchemy import create_engine, event, ForeignKey, UniqueConstraint, String, Integer, Boolean, Float, Index
+from sqlalchemy import create_engine, event, ForeignKey, UniqueConstraint, String, Integer, Boolean, Float, Index, JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from .config import DB, DATABASE_URL
 if DATABASE_URL:
@@ -104,5 +104,11 @@ class ChatMessage(Base):
     conversation_id: Mapped[int] = mapped_column(ForeignKey('conversations.id', ondelete='CASCADE'), index=True)
     role: Mapped[str] = mapped_column(String(12))
     content: Mapped[str] = mapped_column(String(12000))
+
+class ChatArtifacts(Base):
+    __tablename__ = 'chat_artifacts'
+    message_id: Mapped[int] = mapped_column(ForeignKey('chat_messages.id', ondelete='CASCADE'), primary_key=True)
+    items: Mapped[list[dict]] = mapped_column(JSON)
+
 
 def init_db(): Base.metadata.create_all(engine)

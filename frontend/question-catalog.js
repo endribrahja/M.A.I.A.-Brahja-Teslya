@@ -39,21 +39,34 @@ const catalog = [
     'Riassumi i consumi del mese in una tabella.','Mostrami un grafico dei consumi settimanali.',
     'Quali giorni presentano letture mancanti?','Come cambia il gas rispetto allo stesso periodo dell’anno precedente?',
     'Mostrami in tabella i consumi degli ultimi sette giorni.','Come distinguo una lettura cumulativa dal consumo?']],
-  ['Domande generali','Concetti e spiegazioni',[],[
+  ['Previsioni','Stime e intervalli di variabilità',[
+    'Quanto gas prevedi per i prossimi 7 giorni?','Quanta acqua userò secondo la previsione dei prossimi 7 giorni?'],[
+    'Confronta la previsione dell’acqua con il consumo osservato nella scorsa settimana.',
+    'Mostrami la previsione del gas per i prossimi 30 giorni in un grafico.',
+    'Mostrami i valori previsti dell’acqua per i prossimi 30 giorni.',
+    'Che cosa rappresenta la fascia di variabilità della previsione?',
+    'Perché una previsione può differire dalle letture effettive?',
+    'Di quanti giorni osservati disponiamo per la previsione?',
+    'Stima il costo variabile del gas previsto per i prossimi 7 giorni.']],
+  ['Informazioni generali','Concetti e spiegazioni',[],[
     'Come funziona un contatore dell’acqua?','Come funziona un contatore del gas?',
     'Che cosa significa metro cubo?','Come funziona il machine learning?','Che cos’è MQTT?',
-    'Che cos’è un Digital Twin?','Come funziona M.A.I.A.?','Come mi spiegheresti un argomento a mia scelta?']]
+    'Che cos’è un Digital Twin?','Come funziona M.A.I.A.?','Come si convertono i metri cubi d’acqua in litri?',
+    'Qual è la differenza tra una tariffa variabile e un costo fisso?',
+    'Come si interpreta una media calcolata sui soli giorni osservati?',
+    'Perché i consumi attribuiti alle stanze possono essere diversi dai consumi totali?',
+    'Spiegami la differenza tra un’anomalia statistica e una perdita verificata.']]
 ];
 
 const categoryIcons={
   Panoramica:'house',Consumi:'analysis',Acqua:'water',Gas:'gas',Costi:'budget',
   'Casa virtuale':'house',Contatori:'meters',Risparmio:'check',Storico:'history',
-  'Domande generali':'assistant'
+  'Informazioni generali':'assistant',Previsioni:'analysis'
 };
 
 const normalize = text => text.toLocaleLowerCase('it').normalize('NFD').replace(/\p{M}/gu,'').trim();
 
-export function mountQuestionCatalog(trigger, textarea, configured) {
+export function mountQuestionCatalog(trigger, textarea, configured, recent=[]) {
   const dialog=document.createElement('dialog');
   dialog.className='question-catalog';
   dialog.setAttribute('aria-labelledby','question-catalog-title');
@@ -61,33 +74,39 @@ export function mountQuestionCatalog(trigger, textarea, configured) {
     <label class="sr-only" for="catalog-search">Cerca nel catalogo</label>
     <input id="catalog-search" name="query" type="search" autocomplete="off" placeholder="Cerca per parola o argomento…">
     <div class="catalog-results"></div>`;
+  dialog.id='question-catalog';
+  trigger.setAttribute('aria-controls',dialog.id);
   trigger.closest('form').after(dialog);
   const search=dialog.querySelector('input'), results=dialog.querySelector('.catalog-results');
   function filter() {
     const query=normalize(search.value);
     results.replaceChildren();
     let opened=false;
-    for(const [name,description,local,model=[]] of catalog) {
-      const matches=[...local,...model].filter(question=>normalize(name+' '+question).includes(query));
+    const recommendations=configured?['Quanto gas ho consumato questo mese?','Mostrami il bagno.']:['Quanta acqua ho consumato oggi?','Quanto sto spendendo questo mese?'];
+    const groups=query?catalog:[['Consigliate','',recommendations],['Recenti','',[...new Set(recent)].slice(0,4)],...catalog];
+    for(const [name,description,local,model=[]] of groups) {
+      const matches=[...local,...(configured?model:[])].filter(question=>normalize(name+' '+question).includes(query));
       if(!matches.length) continue;
       const group=document.createElement('details');
       const summary=document.createElement('summary');
-      summary.innerHTML=icon(categoryIcons[name]);
+      summary.innerHTML=icon(categoryIcons[name]??(name==='Recenti'?'history':'assistant'));
       summary.append(document.createTextNode(name));
       group.open=Boolean(query)||(!opened&&(configured||local.length>0));
       opened ||= group.open;
       group.append(summary);
       const note=document.createElement('p');
-      note.textContent=description+(!configured&&matches.some(question=>model.includes(question))?' · Alcune domande richiedono un modello linguistico.':'');
-      group.append(note);
+      note.textContent=description;
+      if(note.textContent) group.append(note);
       for(const question of matches) {
         const option=document.createElement('button');
         option.type='button';
         option.className='catalog-question';
-        option.textContent=question;
-        if(!configured&&model.includes(question)) {
-          option.disabled=true;
-          option.title='Richiede un modello linguistico attivo';
+        const index=query?normalize(question).indexOf(query):-1;
+        if(index<0) option.textContent=question;
+        else {
+          const mark=document.createElement('mark');
+          mark.textContent=question.slice(index,index+query.length);
+          option.append(question.slice(0,index),mark,question.slice(index+query.length));
         }
         option.onclick=()=>{
           textarea.value=question;

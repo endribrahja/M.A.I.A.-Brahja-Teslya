@@ -15,3 +15,5 @@ Prima dell’aggiornamento, dalla radice e con l’ambiente corretto:
 Per un ripristino SQLite arresta il server, conserva il database corrente e i relativi file WAL/SHM separatamente, copia il backup come database attivo e riavvia. Il backup usa la funzione nativa SQLite per una copia coerente anche in modalità WAL.
 
 Per PostgreSQL usa `pg_dump` e verifica il backup ripristinandolo prima in un database di prova vuoto. Per il vecchio schema v1 usa `python -m scripts.migrate_v1 <sorgente> <nuova-destinazione>`. La destinazione deve essere nuova.
+
+Extraordinary Edition aggiunge `chat_artifacts` tramite `create_all`. Ogni riga raccoglie gli elementi strutturati di un messaggio dell’assistente e viene eliminata insieme al messaggio o alla conversazione. Le conversazioni precedenti restano leggibili. La migrazione va preceduta dal backup dell’istanza interessata.

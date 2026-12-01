@@ -7,7 +7,11 @@ export MAIA_DB="$maia_test_dir/browser.db" MAIA_SIM_INTERVAL=0 MAIA_BIND_HOST=12
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 bash start.sh >"$maia_test_dir/server.log" 2>&1 &
 maia_pid=$!
-trap 'kill "$maia_pid" 2>/dev/null || true' EXIT
+cleanup() {
+  kill "$maia_pid" 2>/dev/null || true
+  wait "$maia_pid" 2>/dev/null || true
+}
+trap cleanup EXIT
 for iteration in {1..40}; do
   if curl -fs "$MAIA_TEST_URL/api/health" >/dev/null; then
     node scripts/browser-check.mjs
